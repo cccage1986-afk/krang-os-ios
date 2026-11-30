@@ -7,8 +7,12 @@ on:
 
 jobs:
   build-ipa:
-    name: Сборка автономного KrangOS.ipa (Xcode 16 / macOS 15)
-    runs-on: macos-15
+    name: Сборка KrangOS.ipa (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout репозитория
         uses: actions/checkout@v4
@@ -56,6 +60,6 @@ jobs:
       - name: Загрузка готового KrangOS-iOS.ipa в артефакты GitHub Actions
         uses: actions/upload-artifact@v4
         with:
-          name: KrangOS-iOS-IPA
+          name: KrangOS-iOS-IPA-${{ matrix.os }}
           path: ios/KrangOS/KrangOS-iOS.ipa
           retention-days: 30
