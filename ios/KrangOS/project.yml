@@ -1,0 +1,46 @@
+name: KrangOS
+options:
+  bundleIdPrefix: com.dimensionx
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+packages:
+  LLM:
+    url: https://github.com/eastriverlee/LLM.swift
+    from: 3.0.3
+
+targets:
+  KrangOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources
+      - path: Resources/Textures
+        buildPhase: resources
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dimensionx.krangos
+        PRODUCT_NAME: KrangOS
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.10"
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_BITCODE: NO
+        OTHER_LDFLAGS: "$(inherited) -lc++"
+    dependencies:
+      - package: LLM
+        product: LLM
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: Speech.framework
+      - sdk: Vision.framework
+      - sdk: CoreBluetooth.framework

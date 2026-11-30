@@ -1,0 +1,21 @@
+# Виртуальные окружения и кэш Python
+cad/.venv/
+__pycache__/
+*.pyc
+
+# Тяжёлые локальные модели ИИ и сырые скульпты (не нужны для сборки iOS .ipa в GitHub Actions)
+models/
+certs/
+cad/sculpts_raw/*.glb
+cad/sculpts_raw/*.stl
+cad/stl/*.stl
+cad/step/*.step
+cad/mockups/*.stl
+
+# Артефакты сборки Xcode
+ios/KrangOS/build/
+ios/KrangOS/Payload/
+ios/KrangOS/*.ipa
+ios/KrangOS/KrangOS.xcodeproj/project.xcworkspace/
+ios/KrangOS/KrangOS.xcodeproj/xcuserdata/
+.DS_Store

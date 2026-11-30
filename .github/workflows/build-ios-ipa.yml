@@ -1,0 +1,61 @@
+name: Build KrangOS Offline iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Сборка автономного KrangOS.ipa (Xcode 16 / macOS 15)
+    runs-on: macos-15
+    steps:
+      - name: Checkout репозитория
+        uses: actions/checkout@v4
+
+      - name: Установка XcodeGen
+        run: |
+          if ! command -v xcodegen &> /dev/null; then
+            brew install xcodegen
+          fi
+
+      - name: Генерация Xcode-проекта из project.yml
+        working-directory: ios/KrangOS
+        run: xcodegen generate
+
+      - name: Разрешение Swift-пакетов (LLM.swift / llama.cpp Metal)
+        working-directory: ios/KrangOS
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project KrangOS.xcodeproj \
+            -scheme KrangOS
+
+      - name: Компиляция Release-сборки под iPhone (arm64, без подписи для Sideloadly / AltStore)
+        working-directory: ios/KrangOS
+        run: |
+          xcodebuild clean build \
+            -project KrangOS.xcodeproj \
+            -scheme KrangOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Упаковка KrangOS-iOS.ipa
+        working-directory: ios/KrangOS
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/KrangOS.app Payload/
+          zip -qry KrangOS-iOS.ipa Payload
+          ls -lh KrangOS-iOS.ipa
+
+      - name: Загрузка готового KrangOS-iOS.ipa в артефакты GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: KrangOS-iOS-IPA
+          path: ios/KrangOS/KrangOS-iOS.ipa
+          retention-days: 30
