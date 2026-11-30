@@ -11,14 +11,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        os: [macos-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout репозитория
         uses: actions/checkout@v4
 
-      - name: Установка XcodeGen
+      - name: Установка XcodeGen и разрешение Swift Macros
         run: |
+          defaults write com.apple.dt.Xcode IDESkipMacroFingerprintValidation -bool YES
+          defaults write com.apple.dt.Xcode IDESkipPackagePluginFingerprintValidatation -bool YES
           if ! command -v xcodegen &> /dev/null; then
             brew install xcodegen
           fi
@@ -32,7 +34,9 @@ jobs:
         run: |
           xcodebuild -resolvePackageDependencies \
             -project KrangOS.xcodeproj \
-            -scheme KrangOS
+            -scheme KrangOS \
+            -skipMacroValidation \
+            -skipPackagePluginValidation
 
       - name: Компиляция Release-сборки под iPhone (arm64, без подписи для Sideloadly / AltStore)
         working-directory: ios/KrangOS
@@ -43,6 +47,8 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
             ARCHS=arm64 \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="" \

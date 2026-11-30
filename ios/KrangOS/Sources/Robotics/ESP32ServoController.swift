@@ -1,5 +1,6 @@
 import CoreBluetooth
 import Foundation
+import QuartzCore
 
 /// Автономный контроллер 8 сервоприводов MICRO23 (2 руки × 4-DoF) для прямой связи iPhone 11 с ESP32-S3 + PCA9685
 /// по локальному Wi-Fi WebSocket (точка доступа робота 192.168.4.1:81) или Bluetooth Low Energy (BLE) без ПК.
