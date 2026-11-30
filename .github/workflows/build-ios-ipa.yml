@@ -7,12 +7,8 @@ on:
 
 jobs:
   build-ipa:
-    name: Сборка KrangOS.ipa (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-15]
-    runs-on: ${{ matrix.os }}
+    name: Сборка автономного KrangOS.ipa (macos-latest arm64)
+    runs-on: macos-latest
     steps:
       - name: Checkout репозитория
         uses: actions/checkout@v4
@@ -24,6 +20,54 @@ jobs:
           if ! command -v xcodegen &> /dev/null; then
             brew install xcodegen
           fi
+
+      - name: Подготовка локального пакета LLM.swift (llama.cpp Metal без макросов swift-syntax)
+        run: |
+          rm -rf ios/LLM.swift
+          git clone --depth 1 --branch v3.0.3 https://github.com/eastriverlee/LLM.swift.git ios/LLM.swift
+          python3 - << 'EOF'
+          with open("ios/LLM.swift/Sources/LLM/LLM.swift", "r", encoding="utf-8") as f:
+              src = f.read()
+          src = src.replace(
+              "@_exported import LLMMacros",
+              "public protocol Generatable: Codable { static var jsonSchema: String { get } }"
+          )
+          with open("ios/LLM.swift/Sources/LLM/LLM.swift", "w", encoding="utf-8") as f:
+              f.write(src)
+
+          pkg = """// swift-tools-version: 5.9
+          import PackageDescription
+
+          let package = Package(
+              name: "LLM",
+              platforms: [.iOS(.v16), .macOS(.v13)],
+              products: [.library(name: "LLM", targets: ["LLM"])],
+              targets: [
+                  .binaryTarget(
+                      name: "llama",
+                      url: "https://github.com/ggml-org/llama.cpp/releases/download/b10068/llama-b10068-xcframework.zip",
+                      checksum: "5238397dd4ca305c9db537c3ae106948909ba2605e77d2d3463ac2d2ca08cc8a"
+                  ),
+                  .target(
+                      name: "LlamaChat",
+                      dependencies: ["llama"],
+                      path: "Sources/LlamaChat",
+                      publicHeadersPath: "include",
+                      cxxSettings: [.headerSearchPath("vendor")],
+                      linkerSettings: [.linkedLibrary("c++")]
+                  ),
+                  .target(
+                      name: "LLM",
+                      dependencies: ["llama", "LlamaChat"],
+                      path: "Sources/LLM"
+                  )
+              ],
+              cxxLanguageStandard: .cxx17
+          )
+          """
+          with open("ios/LLM.swift/Package.swift", "w", encoding="utf-8") as f:
+              f.write(pkg)
+          EOF
 
       - name: Генерация Xcode-проекта из project.yml
         working-directory: ios/KrangOS
@@ -66,6 +110,6 @@ jobs:
       - name: Загрузка готового KrangOS-iOS.ipa в артефакты GitHub Actions
         uses: actions/upload-artifact@v4
         with:
-          name: KrangOS-iOS-IPA-${{ matrix.os }}
+          name: KrangOS-iOS-IPA
           path: ios/KrangOS/KrangOS-iOS.ipa
           retention-days: 30

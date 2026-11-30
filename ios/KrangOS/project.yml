@@ -8,8 +8,7 @@ options:
 
 packages:
   LLM:
-    url: https://github.com/eastriverlee/LLM.swift
-    from: 3.0.3
+    path: ../LLM.swift
 
 targets:
   KrangOS:
